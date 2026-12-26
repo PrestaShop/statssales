@@ -356,7 +356,7 @@ class statssales extends ModuleGraph
             return;
         }
         foreach ($this->_values as $key => $value) {
-            $this->_values[$key] = number_format($value, 2);
+            $this->_values[$key] = number_format($value, 2, '.', '');
         }
     }
 
