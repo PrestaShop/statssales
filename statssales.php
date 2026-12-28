@@ -201,10 +201,9 @@ class statssales extends ModuleGraph
         // Sum Orders
         $sql .= 'IFNULL(SUM(o.`total_paid_tax_excl` / o.conversion_rate), 0)';
         // Sum Refunds
-        $sql .= '- IFNULL(SUM((ps.total_products_tax_excl - ps.total_shipping_tax_excl) / ps.conversion_rate), 0)';
+        $sql .= '- IFNULL(SUM((SELECT SUM((ps.total_products_tax_excl + ps.total_shipping_tax_excl) / ps.conversion_rate) FROM `' . _DB_PREFIX_ . 'order_slip` ps WHERE ps.id_order = o.id_order)), 0)';
         $sql .= ' as orderSum';
         $sql .= ' FROM `' . _DB_PREFIX_ . 'orders` o';
-        $sql .= ' LEFT JOIN `' . _DB_PREFIX_ . 'order_slip` ps ON o.id_order = ps.id_order';
         $sql .= ' INNER JOIN `' . _DB_PREFIX_ . 'order_state` os ON o.current_state = os.id_order_state';
         if ($idCountry) {
             $sql .= ' INNER JOIN `' . _DB_PREFIX_ . 'address` a ON o.id_address_delivery = a.id_address';
@@ -265,11 +264,10 @@ class statssales extends ModuleGraph
             // Sum Orders
             . 'IFNULL(SUM(o.`total_paid_tax_excl` / o.conversion_rate), 0)'
             // Sum Refunds
-            . ' - IFNULL(SUM((ps.total_products_tax_excl - ps.total_shipping_tax_excl) / ps.conversion_rate), 0)'
+            . ' - IFNULL((SELECT SUM((ps.total_products_tax_excl + ps.total_shipping_tax_excl) / ps.conversion_rate) FROM `' . _DB_PREFIX_ . 'order_slip` ps WHERE ps.id_order = o.id_order), 0)'
             . ' as total_paid_real, '
             . ' (SELECT SUM(product_quantity) FROM `' . _DB_PREFIX_ . 'order_detail` WHERE `id_order` = o.`id_order`) as product_quantity'
             . ' FROM `' . _DB_PREFIX_ . 'orders` o'
-            . ' LEFT JOIN `' . _DB_PREFIX_ . 'order_slip` ps ON o.id_order = ps.id_order'
             . ' INNER JOIN `' . _DB_PREFIX_ . 'order_state` os ON o.current_state = os.id_order_state'
             . ((int) $this->id_country ? ' INNER JOIN `' . _DB_PREFIX_ . 'address` a ON o.id_address_delivery = a.id_address' : '')
             . ' WHERE o.valid = 1 AND os.logable = 1'
