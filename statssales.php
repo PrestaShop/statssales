@@ -363,22 +363,15 @@ class statssales extends ModuleGraph
     private function getStatesData()
     {
         $result = Db::getInstance((bool) _PS_USE_SQL_SLAVE_)->executeS('
-		SELECT osl.`name`, COUNT(oh.`id_order`) as total
-		FROM `' . _DB_PREFIX_ . 'order_state` os
+		SELECT osl.`name`, COUNT(o.`id_order`) as total
+		FROM `' . _DB_PREFIX_ . 'orders` o
+		INNER JOIN `' . _DB_PREFIX_ . 'order_state` os ON os.`id_order_state` = o.`current_state`
 		LEFT JOIN `' . _DB_PREFIX_ . 'order_state_lang` osl ON (os.`id_order_state` = osl.`id_order_state` AND osl.`id_lang` = ' . (int) $this->getLang() . ')
-		LEFT JOIN `' . _DB_PREFIX_ . 'order_history` oh ON os.`id_order_state` = oh.`id_order_state`
-		LEFT JOIN `' . _DB_PREFIX_ . 'orders` o ON o.`id_order` = oh.`id_order`
 		' . ((int) $this->id_country ? 'LEFT JOIN `' . _DB_PREFIX_ . 'address` a ON o.id_address_delivery = a.id_address' : '') . '
-		WHERE oh.`id_order_history` = (
-			SELECT ios.`id_order_history`
-			FROM `' . _DB_PREFIX_ . 'order_history` ios
-			WHERE ios.`id_order` = oh.`id_order`
-			ORDER BY ios.`date_add` DESC, oh.`id_order_history` DESC
-			LIMIT 1
-		)
+		WHERE o.`date_add` BETWEEN ' . ModuleGraph::getDateBetween() . '
+		' . Shop::addSqlRestriction(Shop::SHARE_ORDER, 'o') . '
 		' . ((int) $this->id_country ? 'AND a.id_country = ' . (int) $this->id_country : '') . '
-		AND o.`date_add` BETWEEN ' . ModuleGraph::getDateBetween() . '
-		GROUP BY oh.`id_order_state`');
+		GROUP BY o.`current_state`');
         foreach ($result as $row) {
             $this->_values[] = $row['total'];
             $this->_legend[] = $row['name'];
